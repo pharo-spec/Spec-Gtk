@@ -2,7 +2,6 @@ Class {
 	#name : 'GtkTreeColumnViewExpanderAdapterItemFactory',
 	#superclass : 'GtkTreeColumnViewAdapterItemFactory',
 	#instVars : [
-		'expandCallback',
 		'expandAction'
 	],
 	#category : 'Spec-Gtk-Adapter-ListView',
@@ -65,10 +64,9 @@ GtkTreeColumnViewExpanderAdapterItemFactory >> ensureExpandSignalOn: listItem [
 { #category : 'private' }
 GtkTreeColumnViewExpanderAdapterItemFactory >> expandCallback [
 
-	^ expandCallback ifNil: [
-		expandCallback := GCallback
-		    signature: #(void #(void *rowHandle, void *pspec, gpointer user_data))
-		    block: [ :rowHandle :pspec :user_data | self rowExpanded: rowHandle ] ]
+	^ GCallback
+		signature: #(void (void *rowHandle, void *pspec, gpointer user_data))
+		block: [ :rowHandle :pspec :user_data | self rowExpanded: rowHandle ]
 ]
 
 { #category : 'private' }
