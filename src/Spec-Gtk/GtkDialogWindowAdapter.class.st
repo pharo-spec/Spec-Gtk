@@ -59,10 +59,11 @@ GtkDialogWindowAdapter >> close [
 
 { #category : 'private' }
 GtkDialogWindowAdapter >> closeFromSignal [
-
 	logger trace.
-	super closeFromSignal.
-	runLoop stop
+	
+	[ super closeFromSignal ] 
+	ensure: [
+		runLoop ifNotNil: [ runLoop done ] ]
 ]
 
 { #category : 'private - building' }
@@ -111,7 +112,7 @@ GtkDialogWindowAdapter >> newWidget [
 		yourself
 ]
 
-{ #category : 'accessing' }
+{ #category : 'building' }
 GtkDialogWindowAdapter >> openWithDeferredAction: aBlock [
 
 	runLoop := GtkContextRunLoop forContext: GRunLoop current isInCallback.
@@ -123,9 +124,10 @@ GtkDialogWindowAdapter >> openWithDeferredAction: aBlock [
 		self processInitializationDeferredActions.
 		self presenter presenter takeKeyboardFocus ].
 	self announceOpened.
-	aBlock value.	
-	runLoop start. "run loop will be stopped in #closeFromSignal"
-	self widgetDo: [ :w | adapterHelper destroy: w ]
+	[ aBlock value.	
+	  runLoop start ]
+	ensure: [ 
+		self widgetDo: [ :w | adapterHelper destroy: w ] ]
 ]
 
 { #category : 'private - updating' }
