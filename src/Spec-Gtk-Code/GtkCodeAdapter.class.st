@@ -720,10 +720,11 @@ GtkCodeAdapter >> setMethodText: aString class: aClass toBuffer: textBuffer [
 
 { #category : 'building' }
 GtkCodeAdapter >> setText: aString to: gtkWidget [
-
 	self mutex critical: [
 		self withCycleDetectionOnBackendDo: [
 			| textBuffer |
+			gtkWidget hasCompletion ifTrue: [
+				gtkWidget completion hide ].
 			textBuffer := self newTextBufferForText: aString.
 			gtkWidget textBuffer: textBuffer.
 			self userActionDo: [ :action | action registerChange ] ] ]
