@@ -8,7 +8,9 @@ Class {
 		'deferredAction',
 		'selectionCompanion',
 		'selectionModelGeneration',
-		'refreshInProgress'
+		'refreshStateMutex',
+		'refreshInProgress',
+		'refreshPending'
 	],
 	#pools : [
 		'GtkListScrollFlags'
@@ -131,6 +133,16 @@ GtkBaseListViewAdapter >> refreshListGeneratedFrom: oldSize to: newSize [
 ]
 
 { #category : 'private' }
+GtkBaseListViewAdapter >> refreshStateMutex [
+	^ refreshStateMutex ifNil: [ refreshStateMutex := Mutex new ]
+]
+
+{ #category : 'private - updating' }
+GtkBaseListViewAdapter >> schedulePendingSelectionModelRefresh [
+	GRunLoop asyncDefer: [ self refreshList ]
+]
+
+{ #category : 'private' }
 GtkBaseListViewAdapter >> selectionCompanion [
 
 	^ selectionCompanion ifNil: [ 
@@ -229,4 +241,28 @@ GtkBaseListViewAdapter >> updateSingleSelectionFromPresenter: oldIndex [
 						"w selectionModel unselectAll" ] ] ] ].
 
 	^ index
+]
+
+{ #category : 'private - updating' }
+GtkBaseListViewAdapter >> withSelectionModelRefreshDo: aBlock [
+	| shouldRefresh scheduleAgain |
+
+	"GTK can call back into the refresh from the same thread but a different
+	 Pharo process. Do not hold a process mutex across the GTK call; use the
+	 mutex only to serialize these refresh flags. A nested request is
+	 scheduled after the current refresh finishes."
+
+	shouldRefresh := self refreshStateMutex critical: [
+		refreshInProgress == true
+			ifTrue: [ refreshPending := true. false ]
+			ifFalse: [ refreshInProgress := true. true ] ].
+	shouldRefresh ifFalse: [ ^ self ].
+
+	^ aBlock ensure: [
+		scheduleAgain := self refreshStateMutex critical: [
+			refreshInProgress := false.
+			refreshPending == true
+				ifTrue: [ refreshPending := false. true ]
+				ifFalse: [ false ] ].
+		scheduleAgain ifTrue: [ self schedulePendingSelectionModelRefresh ] ]
 ]
