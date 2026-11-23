@@ -144,23 +144,35 @@ GtkListViewAdapter >> newStore [
 { #category : 'private - updating' }
 GtkListViewAdapter >> refreshList [
 
-	self backendUpdatingDo: [
-	
+	"GTK can call back into the refresh from the same thread but a different
+	 Pharo process. A process mutex would deadlock there; ignore the nested
+	 refresh and let the outer one finish."
+	refreshInProgress == true ifTrue: [ ^ self ].
+	refreshInProgress := true.
+
+	[ self backendUpdatingDo: [
 		self isAlive ifFalse: [ ^ self ].
-	
 		self innerWidgetDo: [ :w |
 			"IMPORTANT: Do not attempt to change the inner model of the selection model!
-			 GTK will try to inform/notice the removal/addition of elements on it (and calling 
+			 GTK will try to inform/notice the removal/addition of elements on it (and calling
 			 back a non existing anymore model reference objects), causing a crash."
 			self critical: [ w factory reset ].
-			self refreshSelectionModelIn: w ] ]
+			self basicRefreshSelectionModelIn: w ] ] ]
+		ensure: [ refreshInProgress := false ]
+]
+
+{ #category : 'building' }
+GtkListViewAdapter >> basicRefreshSelectionModelIn: gtkListView [
+	gtkListView selectionModel: self newSelectionModel
 ]
 
 { #category : 'building' }
 GtkListViewAdapter >> refreshSelectionModelIn: gtkListView [
-	
-	self critical: [
-		gtkListView selectionModel: self newSelectionModel ]
+
+	refreshInProgress == true ifTrue: [ ^ self ].
+	refreshInProgress := true.
+	[ self basicRefreshSelectionModelIn: gtkListView ]
+		ensure: [ refreshInProgress := false ]
 ]
 
 { #category : 'private - updating' }

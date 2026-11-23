@@ -7,7 +7,8 @@ Class {
 		'mutex',
 		'deferredAction',
 		'selectionCompanion',
-		'selectionModelGeneration'
+		'selectionModelGeneration',
+		'refreshInProgress'
 	],
 	#pools : [
 		'GtkListScrollFlags'
