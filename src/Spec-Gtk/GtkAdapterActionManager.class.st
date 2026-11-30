@@ -40,8 +40,7 @@ GtkAdapterActionManager class >> on: anAdapter [
 { #category : 'private - actions' }
 GtkAdapterActionManager >> actionGroups [
 
-	dynamicGroupMap ifNil: [ ^ { self presenter actions } ].
-	^ { self presenter actions }, (dynamicGroupMap values)
+	^ { self presenter actions }
 ]
 
 { #category : 'accessing' }
@@ -54,6 +53,12 @@ GtkAdapterActionManager >> adapter [
 GtkAdapterActionManager >> adapter: anObject [
 
 	adapter := anObject
+]
+
+{ #category : 'private - actions' }
+GtkAdapterActionManager >> allActionMaps [
+
+	^ { actionMap. dynamicGroupActionMap } reject: [ :each | each isNil ]
 ]
 
 { #category : 'private - testing' }
@@ -219,13 +224,12 @@ GtkAdapterActionManager >> newActionMenuBuilder [
 	^ self newActionMenuBuilderOn: nil
 ]
 
-{ #category : 'private - factory' }
+{ #category : 'private' }
 GtkAdapterActionManager >> newActionMenuBuilderOn: aWidget [
-
 	logger trace: aWidget.
-
 	^ GtkActionMenuBuilder new
 		widget: aWidget;
+		dynamicGroupMap: dynamicGroupMap;
 		yourself
 ]
 
@@ -328,10 +332,11 @@ GtkAdapterActionManager >> updateDynamicActions [
 
 { #category : 'updating' }
 GtkAdapterActionManager >> updateEnabledActions [
-	
-	self adapter innerWidgetDo: [ :w | 
-		actionMap keysAndValuesDo: [ :command :action | 
-			action enable: command isEnabled ] ]
+
+	self adapter innerWidgetDo: [ :w |
+		self allActionMaps do: [ :map |
+			map keysAndValuesDo: [ :command :action |
+				action enable: command isEnabled ] ] ]
 ]
 
 { #category : 'actions' }
@@ -347,9 +352,9 @@ GtkAdapterActionManager >> updateOn: gtkWidget [
 
 { #category : 'updating' }
 GtkAdapterActionManager >> updateStatefulActions [
-	
-	self adapter innerWidgetDo: [ :w | 
-		actionMap keysAndValuesDo: [ :command :action |
-			command hasState 
-				ifTrue: [ action state: command state ] ] ]
+
+	self adapter innerWidgetDo: [ :w |
+		self allActionMaps do: [ :map |
+			map keysAndValuesDo: [ :command :action |
+				command hasState ifTrue: [ action state: command state ] ] ] ]
 ]

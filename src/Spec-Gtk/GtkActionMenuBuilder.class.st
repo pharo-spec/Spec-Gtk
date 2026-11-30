@@ -7,7 +7,8 @@ Class {
 	#instVars : [
 		'menu',
 		'root',
-		'filters'
+		'filters',
+		'dynamicGroupMap'
 	],
 	#category : 'Spec-Gtk-Actions',
 	#package : 'Spec-Gtk',
@@ -71,6 +72,12 @@ GtkActionMenuBuilder >> appendSubmenu: aMenu label: aName to: parentMenu [
 ]
 
 { #category : 'accessing' }
+GtkActionMenuBuilder >> dynamicGroupMap: aDictionary [
+
+	dynamicGroupMap := aDictionary
+]
+
+{ #category : 'accessing' }
 GtkActionMenuBuilder >> filters: aCollection [
 
 	filters := aCollection
@@ -87,6 +94,14 @@ GtkActionMenuBuilder >> initialize [
 GtkActionMenuBuilder >> isFiltered: aCommand [
 
 	^ filters includes: aCommand name
+]
+
+{ #category : 'private' }
+GtkActionMenuBuilder >> resolvedDynamicGroup: aDynamicGroup [
+
+	^ dynamicGroupMap
+		ifNil: [ nil ]
+		ifNotNil: [ :map | map at: aDynamicGroup ifAbsent: [ nil ] ]
 ]
 
 { #category : 'accessing' }
@@ -115,6 +130,18 @@ GtkActionMenuBuilder >> visitCommand: aCommand [
 		^ self ]."
 	
 	self appendCommand: aCommand
+]
+
+{ #category : 'visiting' }
+GtkActionMenuBuilder >> visitCommandDynamicGroup: aDynamicGroup [
+
+	| resolved previousPrefixes |
+	resolved := self resolvedDynamicGroup: aDynamicGroup.
+	resolved ifNil: [ ^ self ].
+	previousPrefixes := self allPrefixes.
+	prefixes := OrderedCollection new.
+	[ self visitCommandGroup: resolved ]
+		ensure: [ prefixes := previousPrefixes ]
 ]
 
 { #category : 'visiting' }
