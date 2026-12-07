@@ -34,9 +34,10 @@ GtkAdapter class >> isAbstract [
 	^ self = GtkAdapter
 ]
 
-{ #category : 'initialization' }
+{ #category : 'api' }
 GtkAdapter >> adapt: aPresenter [
 
+	unsubscribed := false.
 	^ GRunLoop defer: [ super adapt: aPresenter ]
 ]
 
@@ -48,7 +49,7 @@ GtkAdapter >> addAction: action toWidget: aWidget [
 		on: aWidget
 ]
 
-{ #category : 'adding' }
+{ #category : 'building' }
 GtkAdapter >> addActionGroup: anActionGroup [
 	"this is used to install 'special' actions ported from a window"
 
@@ -133,6 +134,20 @@ GtkAdapter >> backendUpdatingDo: aBlock [
 		backendUpdating := oldStatus ]
 ]
 
+{ #category : 'private' }
+GtkAdapter >> basicWidget: aWidget do: aBlock [
+
+	^ GRunLoop defer: [ 
+		[ 
+			self isNativeViewRetired
+				ifFalse: [ aBlock value: aWidget ] 
+		]
+		on: Error
+		fork: [ :e | e pass ]
+		return: [ nil ] 
+	]
+]
+
 { #category : 'TOREMOVE' }
 GtkAdapter >> buildMenu: aMenuPresenter [
 
@@ -154,9 +169,10 @@ GtkAdapter >> buildWidget [
 	^ self wrapWidget: gtkWidget
 ]
 
-{ #category : 'releasing' }
-GtkAdapter >> cleanupAfterReplacing [ 
+{ #category : 'lifecycle' }
+GtkAdapter >> cleanupAfterReplacing [
 
+	self retireNativeView.
 	widget := nil
 ]
 
@@ -278,7 +294,8 @@ GtkAdapter >> helpText [
 GtkAdapter >> initialize [
 
 	super initialize.
-	backendUpdating := false
+	backendUpdating := false.
+	unsubscribed := false
 ]
 
 { #category : 'private - accessing' }
@@ -291,15 +308,14 @@ GtkAdapter >> innerWidget [
 	^ widget
 ]
 
-{ #category : 'private' }
+{ #category : 'api' }
 GtkAdapter >> innerWidgetDo: aBlock [
 
 	self hasWidget ifFalse: [ ^ nil ].
-	^ GRunLoop defer: [ 
-		[ aBlock value: self innerWidget ]
-		on: Error 
-		fork: [ :e | e pass ]
-		return: [ nil ] ]
+	
+	^ self 
+		basicWidget: self innerWidget 
+		do: aBlock
 ]
 
 { #category : 'event installing' }
@@ -416,6 +432,12 @@ GtkAdapter >> isFocusedWidgetSameAsMe: aWidget [
 	^ self innerWidget getHandle = aWidget getHandle
 ]
 
+{ #category : 'testing' }
+GtkAdapter >> isNativeViewRetired [
+
+	^ self unsubscribed
+]
+
 { #category : 'visibility' }
 GtkAdapter >> isVisible [
 
@@ -468,6 +490,15 @@ GtkAdapter >> newWidget [
 GtkAdapter >> removeStyle: aStyle [
 
 	self innerWidgetDo: [ :w | w removeClass: aStyle ]
+]
+
+{ #category : 'lifecycle' }
+GtkAdapter >> retireNativeView [
+	"Stop receiving presenter updates and never access the native view again."
+
+	self presenter 
+		ifNotNil: [ self unsubscribe ]
+		ifNil: [ unsubscribed := true ]
 ]
 
 { #category : 'private' }
@@ -556,15 +587,14 @@ GtkAdapter >> widgetClass [
 	^ self subclassResponsibility
 ]
 
-{ #category : 'private' }
-GtkAdapter >> widgetDo: aBlock [ 
+{ #category : 'api' }
+GtkAdapter >> widgetDo: aBlock [
 
 	self hasWidget ifFalse: [ ^ nil ].
-	^ GRunLoop defer: [
-		[ aBlock value: widget ]
-		on: Error 
-		fork: [ :e | e pass ]
-		return: [ nil ] ]
+	
+	^ self 
+		basicWidget: self widget 
+		do: aBlock
 ]
 
 { #category : 'private - cycle detection' }

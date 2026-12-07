@@ -139,12 +139,14 @@ GtkLayoutAdapter >> buildWithSpec: aSpec [
 	^ self buildWithLayout: aSpec
 ]
 
-{ #category : 'private' }
-GtkLayoutAdapter >> cleanupAfterReplacing [ 
-	
-	widget children do: [ :aChild |
-		aChild cleanupAfterReplacing ].
-	widget := nil.
+{ #category : 'lifecycle' }
+GtkLayoutAdapter >> cleanupAfterReplacing [
+
+	self retireNativeView.
+	widget ifNotNil: [ :aWidget |
+		aWidget children do: [ :aChild |
+			aChild cleanupAfterReplacing ] ].
+	widget := nil
 ]
 
 { #category : 'private' }
@@ -306,25 +308,8 @@ GtkLayoutAdapter >> unsubscribe [
 	super unsubscribe.
 ]
 
-{ #category : 'releasing' }
-GtkLayoutAdapter >> unsubscribed [ 
-
-	^ unsubscribed ifNil: [ unsubscribed := false ]
-]
-
 { #category : 'protocol' }
 GtkLayoutAdapter >> updateBorderWidth [
 
 	self widgetDo: [ :w | w margin: layout borderWidth ]
-]
-
-{ #category : 'private' }
-GtkLayoutAdapter >> widgetDo: aBlock [ 
-
-	widget ifNil: [ ^ nil ].
-	^ GRunLoop defer: [
-		[ aBlock value: widget ]
-		on: Error 
-		fork: [ :e | e pass ]
-		return: [ nil ] ]
 ]

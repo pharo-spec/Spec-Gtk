@@ -443,9 +443,10 @@ GtkTreeTableAdapter >> updateSelection [
 { #category : 'updating' }
 GtkTreeTableAdapter >> updateSelectionOf: gtkWidget [
 
-	GRunLoop defer: [ 
-		self presenter selection selectedPaths 
-			do: [ :selectedPath | self selectItemIn: gtkWidget path: selectedPath ] ]
+	GRunLoop defer: [
+		self isNativeViewRetired ifFalse: [
+			self presenter selection selectedPaths do: [ :selectedPath |
+				self selectItemIn: gtkWidget path: selectedPath ] ] ]
 ]
 
 { #category : 'building' }

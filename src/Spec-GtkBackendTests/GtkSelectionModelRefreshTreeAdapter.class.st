@@ -14,9 +14,10 @@ GtkSelectionModelRefreshTreeAdapter >> backendUpdatingDo: aBlock [
 	^ aBlock value
 ]
 
-{ #category : 'private' }
+{ #category : 'api' }
 GtkSelectionModelRefreshTreeAdapter >> innerWidgetDo: aBlock [
 
+	self isNativeViewRetired ifTrue: [ ^ nil ].
 	^ aBlock value: widget
 ]
 

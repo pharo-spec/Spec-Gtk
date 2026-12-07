@@ -175,17 +175,24 @@ GtkBaseWindowAdapter >> closeFromKeyboard [
 
 ]
 
-{ #category : 'private' }
+{ #category : 'lifecycle' }
 GtkBaseWindowAdapter >> closeFromSignal [
-	"this is called from connectHide (just one time)"
+	"This is called from connectHide (just one time)."
+	| gtkWindow |
 	
+	self isNativeViewRetired ifTrue: [ ^ self ].
+	
+	gtkWindow := self widget.
+	gtkWindow ifNil: [ ^ self ].
+	
+	self retireWindowNativeViews.
 	self runInSystem: [
-		self announceClosed. 
-		self widget unregister ].
-		
-	self innerWidgetDo: [ :w | 
-		w child: GtkWidget null.
-		w destroy ]
+		self announceClosed.
+		gtkWindow unregister ].
+	
+	GRunLoop defer: [
+		gtkWindow child: GtkWidget null.
+		gtkWindow destroy ]
 ]
 
 { #category : 'private' }
@@ -267,11 +274,17 @@ GtkBaseWindowAdapter >> deferredAddPresenterIn: gtkWindow withSpecLayout: aSpec 
 	self add: contentBox toWindow: gtkWindow
 ]
 
-{ #category : 'accessing' }
+{ #category : 'lifecycle' }
 GtkBaseWindowAdapter >> delete [
-
-	self widgetDo: [ :w | 
-		w delete. 
+	| gtkWindow |
+	
+	self isNativeViewRetired ifTrue: [ ^ self ].
+	
+	gtkWindow := self widget.
+	gtkWindow ifNil: [ ^ self ].
+	self retireWindowNativeViews.
+	GRunLoop defer: [
+		gtkWindow delete.
 		self presenter application windowClosed: self ]
 ]
 
@@ -326,7 +339,9 @@ GtkBaseWindowAdapter >> isMaximized [
 GtkBaseWindowAdapter >> isMinimized [
 
 	^ self widgetDo: [ :w |
-		w surface state isMinimized ]
+		w isMapped 
+			ifTrue: [ w surface state isMinimized ]
+			ifFalse: [ false ] ]
 ]
 
 { #category : 'spec protocol' }
@@ -492,6 +507,28 @@ GtkBaseWindowAdapter >> rebuild [
 GtkBaseWindowAdapter >> resize: aPoint [
 
 	self widgetDo: [ :w | w defaultSize: aPoint ]
+]
+
+{ #category : 'lifecycle' }
+GtkBaseWindowAdapter >> retireNativeView: aPresenter [
+
+	aPresenter withAdapterDo: [ :anAdapter | anAdapter retireNativeView ]
+]
+
+{ #category : 'lifecycle' }
+GtkBaseWindowAdapter >> retireOwnedNativeViews [
+	"Retire every adapter that owns a native view in this window subtree."
+
+	self presenter traversePresentersAndLayoutsDo: [ :each | self retireNativeView: each ].
+	infoArea ifNotNil: [ 
+		infoArea traversePresentersAndLayoutsDo: [ :each | self retireNativeView: each ] ]
+]
+
+{ #category : 'lifecycle' }
+GtkBaseWindowAdapter >> retireWindowNativeViews [
+
+	self retireNativeView.
+	self retireOwnedNativeViews
 ]
 
 { #category : 'private' }
