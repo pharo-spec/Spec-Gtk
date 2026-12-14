@@ -191,15 +191,17 @@ GtkCodeAdapter >> addTextTo: gtkTextView [
 
 { #category : 'visiting' }
 GtkCodeAdapter >> applyFullStyleTo: textBuffer [
+	"Keep the buffer alive if a remote styling query yields while its view closes."
 
-	"If I am in an user action, I will not do anything now, just register for change (it 
-	 will be executed later)."
-	self userActionDo: [ :anUserAction | 
+	self isNativeViewRetired ifTrue: [ ^ self ].
+	self userActionDo: [ :anUserAction |
 		anUserAction registerChange.
 		^ self ].
-
-	textBuffer userActionDuring: [ 
-		self applyStyleTo: textBuffer ]
+	textBuffer objectRef.
+	[
+		textBuffer userActionDuring: [
+			self applyStyleTo: textBuffer ]
+	] ensure: [ textBuffer objectUnref ]
 ]
 
 { #category : 'visiting' }
