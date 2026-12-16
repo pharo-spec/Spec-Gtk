@@ -4,7 +4,8 @@ Class {
 	#traits : 'GtkTHaveWrappingScrollBars',
 	#classTraits : 'GtkTHaveWrappingScrollBars classTrait',
 	#instVars : [
-		'mutex'
+		'mutex',
+		'pendingTextUpdate'
 	],
 	#category : 'Spec-Gtk-Adapter',
 	#package : 'Spec-Gtk',
@@ -172,11 +173,27 @@ GtkTextAdapter >> setWrapWord: value to: gtkTextView [
 
 { #category : 'private' }
 GtkTextAdapter >> updatePresenterText: aString [
+	"Coalesce buffer changes before dispatch so older workers cannot restore stale text."
 
+	pendingTextUpdate := aString.
 	self runInSystem: [
 		self mutex critical: [
-			self backendUpdatingDo: [
-				self presenter text: aString ] ] ]
+			| currentText |
+
+			currentText := pendingTextUpdate.
+			pendingTextUpdate := nil.
+			(currentText isNotNil and: [ self isNativeViewRetired not ]) ifTrue: [
+				self backendUpdatingDo: [
+					self presenter text: currentText ] ] ] ]
+]
+
+{ #category : 'private - updating' }
+GtkTextAdapter >> updateTextFromPresenter: aString [
+	"A presenter replacement supersedes queued buffer changes, but feedback does not."
+
+	self withCycleDetectionOnBackendDo: [
+		pendingTextUpdate := nil.
+		super updateTextFromPresenter: aString ]
 ]
 
 { #category : 'building' }

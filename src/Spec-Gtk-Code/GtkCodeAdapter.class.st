@@ -535,8 +535,7 @@ GtkCodeAdapter >> newTextBufferForText: aString [
 	textBuffer highlightMatchingBrackets: true.
 
 	textBuffer connectChanged: [
-		self withCycleDetectionOnBackendDo: [ 
-			self innerWidgetDo: [ :w | self updatePresenterText: w text ] ] ].
+		self innerWidgetDo: [ :w | self updatePresenterText: w text ] ].
 
 	^ textBuffer
 ]
