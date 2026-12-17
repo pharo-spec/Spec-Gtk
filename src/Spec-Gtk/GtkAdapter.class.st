@@ -176,6 +176,24 @@ GtkAdapter >> cleanupAfterReplacing [
 	widget := nil
 ]
 
+{ #category : 'accessing - focus' }
+GtkAdapter >> containsKeyboardFocus [
+	| containsFocus |
+	
+	containsFocus := false.
+	self widgetDo: [ :w |
+		| root focused |
+		root := w root.
+		root isNullOrNil ifFalse: [
+			focused := root focus.
+			[ focused isNullOrNil or: [ containsFocus ] ] 
+			whileFalse: [
+				containsFocus := focused getHandle = w getHandle.
+				containsFocus ifFalse: [ focused := focused parent ] ] ] ].
+	
+	^ containsFocus
+]
+
 { #category : 'TOREMOVE' }
 GtkAdapter >> deferredUpdateMenuIn: gtkWidget [
 	| existingCallbacks menu |
